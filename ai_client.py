@@ -5,7 +5,7 @@ import csv
 
 
 def _load_genders(path: str = "roster.csv") -> tuple:
-    """从 roster.csv（Name,Pronoun）读取学生性别；该文件含学生姓名，不上传到 GitHub"""
+    """Read student genders from roster.csv (Name,Pronoun); this file contains student names and is not uploaded to GitHub"""
     girls, boys = [], []
     try:
         with open(path, encoding="utf-8-sig") as f:
@@ -35,47 +35,47 @@ def _call_llm(messages: list, max_retries: int = 3) -> str:
                 )
                 return response.choices[0].message.content
             except Exception as e:
-                print(f"  [警告] API 调用失败（第 {attempt}/{max_retries} 次）: {e}")
+                print(f"  [Warning] API call failed (attempt {attempt}/{max_retries}): {e}")
                 if attempt < max_retries:
                     time.sleep(2 * attempt)
-        return "[反馈生成失败]"
+        return "[Feedback generation failed]"
     else:
         raise ValueError(f"Unsupported provider: {LLM_PROVIDER}")
 
 def generate_feedback(name: str, correct_nums: list, wrong_nums: list, correct_topics: list, wrong_topics: list) -> str:
-    """生成个性化反馈，correct_nums/wrong_nums 为题号列表，correct_topics/wrong_topics 为知识点列表"""
-    correct_nums_str = "、".join(map(str, correct_nums)) if correct_nums else "无"
-    wrong_nums_str = "、".join(map(str, wrong_nums)) if wrong_nums else "无"
-    correct_str = "、".join(correct_topics) if correct_topics else "无"
-    wrong_str = "、".join(wrong_topics) if wrong_topics else "无"
+    """Generate personalized feedback. correct_nums/wrong_nums are lists of question numbers; correct_topics/wrong_topics are lists of topics"""
+    correct_nums_str = ", ".join(map(str, correct_nums)) if correct_nums else "None"
+    wrong_nums_str = ", ".join(map(str, wrong_nums)) if wrong_nums else "None"
+    correct_str = ", ".join(correct_topics) if correct_topics else "None"
+    wrong_str = ", ".join(wrong_topics) if wrong_topics else "None"
 
     girls, boys = _load_genders()
     prompt = (
-        f"你是一位温暖的晨测助手（不要以老师的口吻来写反馈）。学生{name}今天：\n"
-        f"【做对的题目序号】{correct_nums_str}\n"
-        f"【做错的题目序号】{wrong_nums_str}\n"
-        f"【掌握较好的知识点】{correct_str}\n"
-        f"【需要加强的知识点】{wrong_str}\n\n"
-        "请写一段个性化评语，要求：\n"
-        "1. 先肯定学生做得好的方面。你需要将上面【掌握较好的知识点】中的具体知识点归纳为更高层级的大类（如'代数运算与化简'、'几何与解析几何'、'三角函数'、'数列与级数'、'指数与对数'等），用概括性的语言描述学生的优势领域，不要逐个罗列原始知识点名称；\n"
-        "2. 再指出需要加强的方面。同样将【需要加强的知识点】归纳为大类，用概括性语言委婉提示薄弱环节，并给出简要建议；\n"
-        "3. 最后给一句鼓励语；\n"
-        "4. 总字数至少50字，最多120字；\n"
-        "5. 如果学生全部做对，只需用温暖的语言大力表扬，灵活字数；\n"
-        "6. 如果学生全部做错，需要全面分析薄弱点并给予特别鼓励，灵活字数；\n"
-        "7. 避免出现换行符，所有内容都写在一行\n"
-        "8. 保持客观，减少主观评价。\n"
-        "9. 避免使用网络用语和 slang，保持语言的正式和专业。\n"
-        "10. 避免提及题目序号，用归纳后的知识大类来表述。\n"
-        "11. 反馈是写给家长的，所以内容避免出现'你'，而是某同学今天怎么怎么样。\n"
-        "12. 避免提及分数，对了几题以及错了多少题，以及第几题对了，第几题错了这类的话术。\n"
-        "13. 称呼学生以他/她的名字，如李贞瑶就称呼为贞瑶同学，但如果名字只有两个字，如严烁，那就称呼为严烁同学。\n"
-        "14. 只返回评语本身，不要加前缀。\n"
-        "15. 如果只错了一题，也需要大大的鼓励和夸奖。\n"
-        f"16. {'，'.join(girls)}为女生，用她；{'，'.join(boys)}为男生，用他。\n"
-        "17. 归纳的大类必须能涵盖上面提供的原始知识点，不可引入与原始知识点完全无关的领域。\n"
-        "18. 内容不能带有任何换行符，只能使用中文。"
-        "19. 反馈最开始需要带上晨测分数，形式为分数/总分，如17/20（非常重要！！）"
+        f"You are a warm morning-test assistant (do not write the feedback in a teacher's voice). Today, student {name}:\n"
+        f"[Question numbers answered correctly] {correct_nums_str}\n"
+        f"[Question numbers answered incorrectly] {wrong_nums_str}\n"
+        f"[Topics mastered well] {correct_str}\n"
+        f"[Topics that need work] {wrong_str}\n\n"
+        "Please write a personalized comment with the following requirements:\n"
+        "1. First acknowledge what the student did well. Group the specific topics in [Topics mastered well] above into higher-level categories (e.g. 'algebraic operations and simplification', 'geometry and analytic geometry', 'trigonometric functions', 'sequences and series', 'exponents and logarithms'), and describe the student's areas of strength in general terms; do not list the original topic names one by one;\n"
+        "2. Then point out what needs work. Likewise, group [Topics that need work] into broad categories, tactfully point out the weak areas in general terms, and give brief suggestions;\n"
+        "3. End with one sentence of encouragement;\n"
+        "4. At least 50 and at most 120 characters in total;\n"
+        "5. If the student got everything right, just give strong praise in warm language; the length is flexible;\n"
+        "6. If the student got everything wrong, give a full analysis of the weak areas and special encouragement; the length is flexible;\n"
+        "7. Do not use line breaks; write everything on one line\n"
+        "8. Stay objective and keep subjective judgements to a minimum.\n"
+        "9. Avoid internet slang; keep the language formal and professional.\n"
+        "10. Do not mention question numbers; describe things using the grouped topic categories.\n"
+        "11. The feedback is written for parents, so do not use 'you'; instead describe how the student did today.\n"
+        "12. Do not mention scores, how many questions were right or wrong, or phrases such as 'question X was right' or 'question Y was wrong'.\n"
+        "13. Address the student by their given name: e.g. 李贞瑶 is addressed as 贞瑶同学, but if the name has only two characters, e.g. 严烁, address them as 严烁同学.\n"
+        "14. Return only the comment itself, with no prefix.\n"
+        "15. If only one question is wrong, still give lots of encouragement and praise.\n"
+        f"16. {', '.join(girls)} are girls, use 她 (she); {', '.join(boys)} are boys, use 他 (he).\n"
+        "17. The grouped categories must cover the original topics provided above, and must not introduce areas completely unrelated to them.\n"
+        "18. The content must not contain any line breaks and must be written in Chinese only."
+        "19. The feedback must begin with the morning-test score in the form score/total, e.g. 17/20 (very important!!)"
     )
     messages = [{"role": "user", "content": prompt}]
     return _call_llm(messages).strip()

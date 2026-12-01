@@ -13,10 +13,10 @@ class QuestionStats:
 
     def to_row(self) -> dict:
         return {
-            '题号': self.question_num,
-            '正确率': f"{self.accuracy:.1f}%",
-            '正确人数': self.correct_count,
-            '错误人数': self.wrong_count
+            'Question No.': self.question_num,
+            'Accuracy': f"{self.accuracy:.1f}%",
+            'Correct Count': self.correct_count,
+            'Wrong Count': self.wrong_count
         }
 
 class Answer:
@@ -53,9 +53,10 @@ class Grader:
             for row in reader:
                 if not row:
                     continue
+                # '答案' ("Answer") is the name of the answer-key row in the input CSV; kept in Chinese to match it
                 if row[0].strip() == '答案':
                     return Answer('答案', row[1:])
-        raise ValueError("未找到姓名为\"答案\"的标准答案行")
+        raise ValueError("No answer-key row found with the name \"答案\" (Answer)")
 
     def _load_students(self, path: str) -> List[Answer]:
         students = []
@@ -80,28 +81,28 @@ class Grader:
             corr_str = '[' + ','.join(map(str, comp['correct_nums'])) + ']' if comp['correct_nums'] else '[]'
             wrong_str = '[' + ','.join(map(str, comp['wrong_nums'])) + ']' if comp['wrong_nums'] else '[]'
             results.append({
-                '姓名': stu.name,
-                '总分': f"{corr}/{total_q}",
-                '正确率': f"{rate:.1f}%",
-                '正确题序号': corr_str,
-                '错题序号': wrong_str
+                'Name': stu.name,
+                'Score': f"{corr}/{total_q}",
+                'Accuracy': f"{rate:.1f}%",
+                'Correct Questions': corr_str,
+                'Wrong Questions': wrong_str
             })
         return results
 
     def compute_class_summary(self, results: List[dict]) -> dict:
         n = len(results)
         if n == 0:
-            return {'姓名': '全班', '总分': '0/0', '正确率': '0.0%', '正确题序号': '/', '错题序号': '/'}
-        total_correct = sum(int(r['总分'].split('/')[0]) for r in results)
+            return {'Name': 'Whole Class', 'Score': '0/0', 'Accuracy': '0.0%', 'Correct Questions': '/', 'Wrong Questions': '/'}
+        total_correct = sum(int(r['Score'].split('/')[0]) for r in results)
         avg_correct = total_correct / n
         total_q = self.standard_answer.total
         avg_accuracy = (avg_correct / total_q * 100) if total_q else 0
         return {
-            '姓名': '全班',
-            '总分': f"{avg_correct:.1f}/{total_q}",
-            '正确率': f"{avg_accuracy:.1f}%",
-            '正确题序号': '/',
-            '错题序号': '/'
+            'Name': 'Whole Class',
+            'Score': f"{avg_correct:.1f}/{total_q}",
+            'Accuracy': f"{avg_accuracy:.1f}%",
+            'Correct Questions': '/',
+            'Wrong Questions': '/'
         }
 
     def compute_question_stats(self) -> List[QuestionStats]:
@@ -125,7 +126,8 @@ class Grader:
 
     @staticmethod
     def load_topics(topic_file: str) -> dict:
-        """从 topic CSV 加载 {题号: 知识点}"""
+        """Load {question number: topic} from the topic CSV"""
+        # Chinese numerals used in the topic CSV headers, e.g. '第一题' = Question 1; kept in Chinese to match the input
         cn_num_map = {
             '一': 1, '二': 2, '三': 3, '四': 4, '五': 5,
             '六': 6, '七': 7, '八': 8, '九': 9, '十': 10,
@@ -138,6 +140,7 @@ class Grader:
             header = next(reader)
             topic_row = next(reader)
             for col_name, topic in zip(header, topic_row):
+                # Strip '第' and '题' so that '第一题' ("Question 1") becomes '一'
                 col_clean = col_name.strip().replace('第', '').replace('题', '')
                 if col_clean in cn_num_map:
                     q_num = cn_num_map[col_clean]
@@ -152,7 +155,7 @@ class Grader:
 class ReportGenerator:
     @staticmethod
     def generate_student_report(results: List[dict], class_summary: dict, output_path: str):
-        fieldnames = ['姓名', '总分', '正确率', '正确题序号', '错题序号']
+        fieldnames = ['Name', 'Score', 'Accuracy', 'Correct Questions', 'Wrong Questions']
         with open(output_path, 'w', newline='', encoding='utf-8-sig') as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
@@ -162,7 +165,7 @@ class ReportGenerator:
 
     @staticmethod
     def generate_question_report(stats: List[QuestionStats], output_path: str):
-        fieldnames = ['题号', '正确率', '正确人数', '错误人数']
+        fieldnames = ['Question No.', 'Accuracy', 'Correct Count', 'Wrong Count']
         with open(output_path, 'w', newline='', encoding='utf-8-sig') as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
@@ -178,12 +181,12 @@ class ReportGenerator:
         rows = []
         total = len(student_results)
         for i, stu in enumerate(student_results, 1):
-            name = stu['姓名']
-            print(f"  [{i}/{total}] 正在为 {name} 生成反馈...")
+            name = stu['Name']
+            print(f"  [{i}/{total}] Generating feedback for {name}...")
 
-            wrong_str = stu['错题序号']
+            wrong_str = stu['Wrong Questions']
             wrong_nums = [] if wrong_str == '[]' else [int(x) for x in wrong_str.strip('[]').split(',')]
-            correct_str = stu['正确题序号']
+            correct_str = stu['Correct Questions']
             correct_nums = [] if correct_str == '[]' else [int(x) for x in correct_str.strip('[]').split(',')]
 
             correct_topics = []
@@ -198,17 +201,17 @@ class ReportGenerator:
                 if t:
                     wrong_topics.extend([x.strip() for x in t.split(',')])
 
-            print(f"  [DEBUG] {name} | 正确知识点: {correct_topics} | 错误知识点: {wrong_topics}")
+            print(f"  [DEBUG] {name} | Correct topics: {correct_topics} | Wrong topics: {wrong_topics}")
 
             feedback = generate_feedback(name, correct_nums, wrong_nums, correct_topics, wrong_topics)
 
             rows.append({
-                '学生姓名': name,
-                '错题序号': wrong_str,
-                '反馈': feedback
+                'Student Name': name,
+                'Wrong Questions': wrong_str,
+                'Feedback': feedback
             })
 
         with open(output_path, 'w', newline='', encoding='utf-8-sig') as f:
-            writer = csv.DictWriter(f, fieldnames=['学生姓名', '错题序号', '反馈'])
+            writer = csv.DictWriter(f, fieldnames=['Student Name', 'Wrong Questions', 'Feedback'])
             writer.writeheader()
             writer.writerows(rows)

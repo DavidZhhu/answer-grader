@@ -1,11 +1,11 @@
-# 密钥和学生信息只保存在本机
+# Keys and student information are kept on this machine only
 .env
 roster.csv
 input_files/
 output_files/
 Daily Test/
 
-# Python / 编辑器
+# Python / editor
 __pycache__/
 *.pyc
 .venv/
