@@ -1,0 +1,13 @@
+# 密钥和学生信息只保存在本机
+.env
+roster.csv
+input_files/
+output_files/
+Daily Test/
+
+# Python / 编辑器
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.DS_Store
